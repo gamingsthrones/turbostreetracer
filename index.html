@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Turbo Street Racer</title>
+<!-- YouTube Playables SDK: must load before any game code -->
+<script src="https://www.youtube.com/game_api/v1"></script>
+<style>
+:root{--bg:#050914;--panel:#0d1830;--panel2:#0a1428;--line:#1e3464;--txt:#fff;--muted:#9fb0d8;
+--cyan:#22e6ff;--mag:#ff3d8a;--lime:#a6ff4d;--gold:#ffc93d;--red:#ff5252}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;min-height:100%;background:var(--bg);color:var(--txt);
+font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#wrap{min-height:100dvh;display:flex;flex-direction:column;align-items:center;gap:10px;padding:10px}
+#hud{width:min(96vw,640px);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#title{font-weight:900;letter-spacing:.5px;font-size:19px;color:var(--lime);flex:1;min-width:120px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:4px 10px;
+font-weight:700;font-size:15px;white-space:nowrap}
+.stat span{color:#8fb7ff;font-weight:600;font-size:11px;display:block;line-height:1.1}
+.stat b{color:var(--cyan)} .stat.best b{color:var(--gold)}
+button{cursor:pointer;border:1px solid var(--line);background:var(--panel);color:#fff;
+border-radius:10px;font-weight:700;font-family:inherit}
+.iconBtn{width:40px;height:40px;font-size:17px}
+#stageBox{position:relative;width:min(96vw,640px)}
+#gvStage{background:#05070f;border:1px solid var(--line);border-radius:16px;padding:12px;
+display:flex;flex-direction:column;align-items:center;gap:12px;min-height:300px;justify-content:center}
+canvas.game{max-width:100%;height:auto;border-radius:10px;background:#0a0f22;touch-action:none}
+.msg{min-height:26px;font-weight:700;font-size:17px;text-align:center}
+.msg.good{color:var(--lime)} .msg.bad{color:var(--red)} .msg.gold{color:var(--gold)}
+.touchrow{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.touchrow .tbtn{min-width:62px;height:62px;border-radius:50%;font-size:22px;font-weight:800;
+touch-action:none;user-select:none;-webkit-user-select:none;padding:0 14px}
+.touchrow .tbtn:active{background:var(--cyan);color:#03222e}
+.touchrow .tbtn.wide{border-radius:14px;font-size:16px}
+#overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;
+justify-content:center;gap:12px;text-align:center;background:rgba(4,6,16,.78);
+border-radius:16px;padding:18px;z-index:5}
+#overlay.hidden{display:none}
+#ovTitle{font-size:32px;font-weight:900;margin:0;color:var(--lime)}
+#ovText{margin:0;color:#cfe2ff;font-size:15px;max-width:440px;line-height:1.45}
+.bigBtn{background:#37d67a;color:#04140a;border:none;border-radius:12px;padding:14px 36px;
+font-size:19px;font-weight:900}
+.quizbox{width:100%;max-width:560px}
+.qbar{height:10px;background:#1a2447;border-radius:99px;overflow:hidden;margin:8px 0 14px}
+.qbar i{display:block;height:100%;background:var(--cyan);width:100%;transition:width 1s linear}
+.qopts{display:grid;gap:10px}
+.qopt{text-align:left;background:var(--panel);border:1px solid var(--line);color:var(--txt);
+border-radius:12px;padding:13px 16px;font-size:17px;font-weight:600}
+.qopt.right{background:#14532d;border-color:var(--lime)}
+.qopt.wrong{background:#5b1420;border-color:var(--red)}
+.g2048{display:grid;grid-template-columns:repeat(4,72px);gap:8px;background:#141c3d;padding:10px;border-radius:12px}
+.g2048 .cell{width:72px;height:72px;border-radius:9px;display:grid;place-items:center;
+font-weight:800;font-size:24px;background:#1d2852;color:#fff}
+@media(max-width:420px){.g2048{grid-template-columns:repeat(4,62px)}.g2048 .cell{width:62px;height:62px;font-size:20px}}
+.memgrid{display:grid;grid-template-columns:repeat(4,74px);gap:9px}
+.memcard{width:74px;height:74px;border-radius:12px;border:1px solid var(--line);
+background:linear-gradient(135deg,#1b2a5e,#12204a);font-size:32px;display:grid;place-items:center;
+color:transparent;cursor:pointer}
+.memcard.open{background:#eef2ff;color:#111}
+.memcard.done{background:#14532d;border-color:var(--lime);color:#fff;cursor:default}
+@media(max-width:420px){.memgrid{grid-template-columns:repeat(4,64px)}.memcard{width:64px;height:64px}}
+.ttt{display:grid;grid-template-columns:repeat(3,84px);gap:9px}
+.ttt button{width:84px;height:84px;border-radius:12px;font-size:38px;font-weight:900}
+.ttt button.x{color:var(--cyan)} .ttt button.o{color:var(--mag)}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="hud">
+    <div id="title">🏎️ Turbo Street Racer</div>
+    <div class="stat"><span>SCORE</span><b id="hudScore">0</b></div>
+    <div class="stat best"><span>BEST</span><b id="hudBest">0</b></div>
+    <div class="stat" id="hudExtra" style="display:none"></div>
+    <button class="iconBtn" id="restartBtn" aria-label="Restart">↻</button>
+    <button class="iconBtn" id="pauseBtn" aria-label="Pause">⏸</button>
+    <button class="iconBtn" id="muteBtn" aria-label="Mute">🔊</button>
+  </div>
+  <div id="stageBox">
+    <div id="gvStage"></div>
+    <div id="overlay">
+      <h1 id="ovTitle">Turbo Street Racer</h1>
+      <p id="ovText">Steer your car with ← → arrow keys, A/D, or the touch arrows. Dodge the traffic cars — one crash ends the run. Your score is the distance you cover, and the traffic gets faster the further you go.</p>
+      <button class="bigBtn" id="playBtn">▶ Play</button>
+    </div>
+  </div>
+  <div class="msg" id="gvMsg"></div>
+  <div class="touchrow" id="touchRow"></div>
+</div>
+<script>
+
+"use strict";
+var SDK=(typeof ytgame!=="undefined")?ytgame:null;
+var IN_PLAYABLES=!!(SDK&&SDK.IN_PLAYABLES_ENV);
+function sdkCall(fn){try{if(SDK)return fn()}catch(e){}}
+var GAME_ID="racer", STARTER_NAME="startRacer";
+var curGame={id:GAME_ID}, curScore=0, bestVal=0, saveLoaded=false;
+var paused=false, started=false, cleanupFn=null, muted=false, ytAudio=true;
+var $=function(s){return document.querySelector(s)};
+function saveBest(){
+  if(IN_PLAYABLES){ if(!saveLoaded)return;
+    sdkCall(function(){SDK.game.saveData(JSON.stringify({best:bestVal}))});
+  }else{ try{localStorage.setItem("ph_best_"+GAME_ID,String(bestVal))}catch(e){} }
+}
+function getBest(id){return bestVal}
+function setBest(id,v){ if(v>bestVal){bestVal=v;$("#hudBest").textContent=v;saveBest()} }
+function setScore(v){curScore=v;$("#hudScore").textContent=v;setBest(GAME_ID,v)}
+function addScore(d){setScore(curScore+d)}
+function setMsg(t,cls){var m=$("#gvMsg");m.textContent=t||"";m.className="msg"+(cls?" "+cls:"")}
+function setExtra(t){var e=$("#hudExtra");if(t){e.style.display="";e.innerHTML=t}else e.style.display="none"}
+function loadBest(done){
+  if(IN_PLAYABLES){
+    var p=sdkCall(function(){return SDK.game.loadData()});
+    if(p&&p.then){p.then(function(d){try{var o=JSON.parse(d||"{}");
+      if(typeof o.best==="number")bestVal=o.best}catch(e){}
+      saveLoaded=true;$("#hudBest").textContent=bestVal;done()})
+      .catch(function(){saveLoaded=true;done()});return}
+    saveLoaded=true;done();
+  }else{
+    try{bestVal=parseInt(localStorage.getItem("ph_best_"+GAME_ID)||"0",10)||0}catch(e){}
+    $("#hudBest").textContent=bestVal;saveLoaded=true;done();
+  }
+}
+function mkCanvas(w,h){var c=document.createElement("canvas");c.width=w;c.height=h;c.className="game";return c}
+function touchBtns(row,defs){
+  row.innerHTML=defs.map(function(d,i){return '<button class="tbtn '+(d.wide?"wide":"")+'" data-tb="'+i+'">'+d.label+"</button>"}).join("");
+  var btns=[].slice.call(row.querySelectorAll("[data-tb]"));
+  defs.forEach(function(d,i){var b=btns[i];
+    if(d.hold){
+      b.addEventListener("pointerdown",function(e){e.preventDefault();if(!paused)d.hold(true)});
+      ["pointerup","pointerleave","pointercancel"].forEach(function(ev){
+        b.addEventListener(ev,function(){d.hold(false)})});
+    }else b.addEventListener("pointerdown",function(e){e.preventDefault();if(!paused&&d.press)d.press()});
+  });
+  return btns;
+}
+if(window.CanvasRenderingContext2D&&!CanvasRenderingContext2D.prototype.roundRect){
+  CanvasRenderingContext2D.prototype.roundRect=function(rx,ry,w,h,rad){
+    var rr=typeof rad==="number"?rad:8;rr=Math.min(rr,w/2,h/2);
+    this.moveTo(rx+rr,ry);this.arcTo(rx+w,ry,rx+w,ry+h,rr);this.arcTo(rx+w,ry+h,rx,ry+h,rr);
+    this.arcTo(rx,ry+h,rx,ry,rr);this.arcTo(rx,ry,rx+w,ry,rr);this.closePath();return this};
+}
+function loop(fn){
+  var raf,last=performance.now(),stopped=false;
+  var step=function(t){if(stopped)return;raf=requestAnimationFrame(step);
+    var dt=Math.min(50,t-last);last=t;
+    if(paused)return;
+    try{fn(dt/1000,t)}catch(err){}};
+  raf=requestAnimationFrame(step);
+  return function(){stopped=true;cancelAnimationFrame(raf)};
+}
+function normKey(k){return k&&k.length===1?k.toLowerCase():k}
+function keyHandler(map,upMap){
+  document.onkeydown=function(e){if(paused)return;
+    var f=map[e.key]||map[normKey(e.key)];
+    if(f){f();if([" ","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].indexOf(e.key)>=0)e.preventDefault()}};
+  document.onkeyup=upMap?function(e){var f=upMap[e.key]||upMap[normKey(e.key)];if(f)f()}:null;
+}
+/* Pausable timers so pause / SDK onPause also stops quiz & memory timers */
+var _setTimeout=window.setTimeout.bind(window), _setInterval=window.setInterval.bind(window);
+var _clearTimeout=window.clearTimeout.bind(window), _clearInterval=window.clearInterval.bind(window);
+var _timers={}, _timerSeq=1;
+function _arm(t){
+  t.startedAt=Date.now();
+  t.native=t.interval?_setInterval(function(){t.fn()},t.delay)
+                     :_setTimeout(function(){delete _timers[t.id];t.fn()},t.remaining);
+}
+window.setTimeout=function(fn,delay){var t={id:_timerSeq++,fn:fn,delay:delay||0,
+  remaining:delay||0,interval:false};_timers[t.id]=t;if(!paused)_arm(t);return t.id};
+window.setInterval=function(fn,delay){var t={id:_timerSeq++,fn:fn,delay:delay||0,
+  remaining:delay||0,interval:true};_timers[t.id]=t;if(!paused)_arm(t);return t.id};
+window.clearTimeout=window.clearInterval=function(id){var t=_timers[id];
+  if(t){if(t.native){_clearTimeout(t.native);_clearInterval(t.native)}delete _timers[id]}};
+function pauseTimers(){Object.keys(_timers).forEach(function(k){var t=_timers[k];
+  if(t.native){_clearTimeout(t.native);_clearInterval(t.native);t.native=null;
+    if(!t.interval)t.remaining=Math.max(0,t.remaining-(Date.now()-t.startedAt))}})}
+function resumeTimers(){Object.keys(_timers).forEach(function(k){var t=_timers[k];
+  if(!t.native)_arm(t)})}
+function setPaused(p){
+  if(!started||paused===p)return;
+  paused=p;
+  $("#pauseBtn").textContent=p?"▶":"⏸";
+  if(p){pauseTimers();showOverlay("PAUSED","Take a breath.","▶ Resume")}
+  else{resumeTimers();$("#overlay").classList.add("hidden")}
+}
+function showOverlay(title,text,btn){
+  $("#ovTitle").textContent=title;$("#ovText").textContent=text;
+  $("#playBtn").textContent=btn;$("#overlay").classList.remove("hidden");
+}
+function startGame(){
+  if(cleanupFn){try{cleanupFn()}catch(e){}cleanupFn=null}
+  document.onkeydown=null;document.onkeyup=null;
+  $("#gvStage").innerHTML="";$("#touchRow").innerHTML="";
+  setScore(0);setMsg("");setExtra("");
+  paused=false;started=true;$("#pauseBtn").textContent="⏸";
+  $("#overlay").classList.add("hidden");
+  var fn=window[STARTER_NAME];
+  try{cleanupFn=fn($("#gvStage"),$("#touchRow"))||null}
+  catch(err){cleanupFn=null;setMsg("This game could not start. Press Restart.","bad")}
+}
+function requestInterstitial(){
+  if(!IN_PLAYABLES)return Promise.resolve();
+  var p=sdkCall(function(){return SDK.ads.requestInterstitialAd()});
+  return (p&&p.catch)?p.catch(function(){}):Promise.resolve();
+}
+$("#playBtn").addEventListener("click",function(){
+  if(paused){setPaused(false);return}
+  startGame();
+});
+$("#restartBtn").addEventListener("click",function(){
+  if(!started){startGame();return}
+  requestInterstitial().then(startGame);
+});
+$("#pauseBtn").addEventListener("click",function(){setPaused(!paused)});
+$("#muteBtn").addEventListener("click",function(){
+  muted=!muted;$("#muteBtn").textContent=muted?"🔇":"🔊"});
+document.addEventListener("keydown",function(e){
+  if([" ","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].indexOf(e.key)>=0&&started)e.preventDefault();
+  if(e.key==="p"||e.key==="P"||e.key==="Escape")setPaused(!paused);
+});
+sdkCall(function(){SDK.game.firstFrameReady()});
+sdkCall(function(){ytAudio=SDK.system.isAudioEnabled();
+  SDK.system.onAudioEnabledChange(function(on){ytAudio=!!on})});
+sdkCall(function(){
+  SDK.system.onPause(function(){if(started&&!paused)setPaused(true)});
+  SDK.system.onResume(function(){/* player resumes from overlay */});
+});
+loadBest(function(){sdkCall(function(){SDK.game.gameReady()})});
+
+function startRacer(stage,row){
+  const c=mkCanvas(360,500);stage.appendChild(c);const x=c.getContext("2d");
+  let px=160,enemies=[],dist=0,over=false,t=0,keys={},lineOff=0;
+  function reset(){px=160;enemies=[];dist=0;over=false;t=0;setScore(0);setMsg("Dodge the traffic!")}
+  keyHandler({ArrowLeft:()=>keys.l=true,ArrowRight:()=>keys.r=true,a:()=>keys.l=true,d:()=>keys.r=true},{ArrowLeft:()=>keys.l=false,ArrowRight:()=>keys.r=false,a:()=>keys.l=false,d:()=>keys.r=false});
+  touchBtns(row,[{label:"◀",hold:v=>keys.l=v},{label:"▶",hold:v=>keys.r=v}]);
+  function drawCar(cx,cy,color,player){
+    x.fillStyle=color;x.beginPath();x.roundRect(cx,cy,38,64,10);x.fill();
+    x.fillStyle="#bfe9ff";x.fillRect(cx+7,cy+13,24,13);x.fillRect(cx+7,cy+40,24,10);
+    x.fillStyle="#111";x.fillRect(cx-3,cy+8,5,13);x.fillRect(cx+36,cy+8,5,13);x.fillRect(cx-3,cy+43,5,13);x.fillRect(cx+36,cy+43,5,13);
+    x.fillStyle=player?"#a6ff4d":"#ffc93d";x.fillRect(cx+5,cy+(player?58:2),7,4);x.fillRect(cx+26,cy+(player?58:2),7,4);
+  }
+  reset();
+  return loop(dt=>{
+    const s=Math.min(2.2,dt*60);t+=dt;
+    const speed=4+dist/900;
+    if(!over){
+      if(keys.l)px=Math.max(48,px-6*s);if(keys.r)px=Math.min(274,px+6*s);
+      lineOff=(lineOff+speed*s)%44;
+      dist+=speed*s*.09;setScore(Math.floor(dist));
+      if(Math.random()<0.016*s&&enemies.length<5)enemies.push({x:52+Math.random()*230,y:-80,v:.55+Math.random()*.35,c:["#ff3d8a","#ff7b2e","#b03de6","#3d7bff"][Math.floor(Math.random()*4)]});
+      enemies.forEach(e=>e.y+=speed*e.v*s+1.2*s);
+      enemies=enemies.filter(e=>e.y<540);
+      for(const e of enemies){if(Math.abs(e.x-px)<36&&Math.abs(e.y-408)<58){over=true;setMsg(`💥 Crash! Distance score ${curScore}. Press Restart.`,"bad")}}
+    }
+    x.fillStyle="#141824";x.fillRect(0,0,360,500);
+    x.fillStyle="#1d3320";x.fillRect(0,0,40,500);x.fillRect(320,0,40,500);
+    x.fillStyle="#232a3d";x.fillRect(40,0,280,500);
+    x.fillStyle="#ffc93d";x.fillRect(44,0,4,500);x.fillRect(312,0,4,500);
+    x.fillStyle="#eef2ff";for(let yy=-44+lineOff;yy<500;yy+=44){x.fillRect(131,yy,5,24);x.fillRect(224,yy,5,24)}
+    enemies.forEach(e=>drawCar(e.x,e.y,e.c,false));
+    drawCar(px,408,"#22e6ff",true);
+    x.fillStyle="#fff";x.font="700 15px system-ui";x.textAlign="right";x.fillText(Math.floor(60+dist/9)+" km/h",348,24);
+    if(over){x.fillStyle="rgba(4,6,16,.55)";x.fillRect(0,0,360,500);x.fillStyle="#fff";x.font="900 26px system-ui";x.textAlign="center";x.fillText("CRASHED!",180,250)}
+  });
+}
+</script>
+</body>
+</html>
